@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TalentFlow 自动化招聘管理系统</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TF</div>
+        <div>
+          <strong>TalentFlow</strong>
+          <span>Recruiting OS</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" type="button" data-view="all">总览</button>
+        <button class="nav-item" type="button" data-view="resume">简历库</button>
+        <button class="nav-item" type="button" data-view="interview">面试</button>
+        <button class="nav-item" type="button" data-view="offer">Offer</button>
+        <button class="nav-item" type="button" data-view="background">背调</button>
+      </nav>
+      <div class="sidebar-note">
+        <span>运行模式</span>
+        <strong id="runtimeMode">本地存档</strong>
+      </div>
+    </aside>
+
+    <main class="shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">自动化招聘管理系统</span>
+          <h1>从简历获取到入职背调，一个工作台跑完。</h1>
+          <p>支持 Boss 简历导入、候选人档案校验、飞书推送、面试反馈、Offer 发放和背调归档。</p>
+        </div>
+        <div class="hero-actions">
+          <button id="newCandidateBtn" class="secondary-btn" type="button">新增候选人</button>
+          <button id="parseTextBtn" class="secondary-btn" type="button">粘贴简历文本抓取</button>
+          <label class="primary-btn">
+            上传简历
+            <input id="resumeFile" type="file" accept=".pdf,.doc,.docx,.txt" />
+          </label>
+        </div>
+      </header>
+
+      <section class="metrics" aria-label="招聘指标">
+        <article class="metric">
+          <span>候选人总数</span>
+          <strong id="metricTotal">0</strong>
+          <small>简历库沉淀</small>
+        </article>
+        <article class="metric">
+          <span>面试中</span>
+          <strong id="metricInterview">0</strong>
+          <small>待反馈与复试</small>
+        </article>
+        <article class="metric">
+          <span>Offer 阶段</span>
+          <strong id="metricOffer">0</strong>
+          <small>待接受 / 已发放</small>
+        </article>
+        <article class="metric">
+          <span>入职归档</span>
+          <strong id="metricOnboard">0</strong>
+          <small>背调通过</small>
+        </article>
+      </section>
+
+      <section class="pipeline" aria-label="招聘流程">
+        <div class="stage" data-stage="待校验">
+          <span>01</span>
+          <strong>简历校验</strong>
+          <small id="stageReview">0 人</small>
+        </div>
+        <div class="stage" data-stage="已推送">
+          <span>02</span>
+          <strong>飞书推送</strong>
+          <small id="stagePushed">0 人</small>
+        </div>
+        <div class="stage" data-stage="待反馈">
+          <span>03</span>
+          <strong>初面反馈</strong>
+          <small id="stageFeedback">0 人</small>
+        </div>
+        <div class="stage" data-stage="待复试">
+          <span>04</span>
+          <strong>二面推进</strong>
+          <small id="stageSecond">0 人</small>
+        </div>
+        <div class="stage" data-stage="Offer 待接受">
+          <span>05</span>
+          <strong>Offer / 背调</strong>
+          <small id="stageOffer">0 人</small>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="candidate-panel">
+          <div class="panel-toolbar">
+            <div>
+              <h2 id="viewTitle">候选人档案</h2>
+              <p id="viewHint">支持在线运营和浏览器本地存档</p>
+            </div>
+            <div class="search-box">
+              <input id="searchInput" placeholder="搜索姓名、职位、电话" />
+            </div>
+          </div>
+          <div id="candidateList" class="candidate-list"></div>
+        </div>
+
+        <div class="detail-panel">
+          <div class="panel-toolbar">
+            <div>
+              <h2>流程处理</h2>
+              <p id="selectedHint">选择候选人后开始处理</p>
+            </div>
+            <span id="currentStatus" class="status-pill">未选择</span>
+          </div>
+
+          <form id="candidateForm" class="profile-form">
+            <div class="form-grid">
+              <label>姓名<input name="name" /></label>
+              <label>性别<input name="gender" /></label>
+              <label>电话<input name="phone" /></label>
+              <label>邮箱<input name="email" /></label>
+              <label>应聘职位<input name="target_position" /></label>
+              <label>最高学历<input name="highest_degree" /></label>
+              <label>工作年限<input name="work_years" type="number" step="0.5" /></label>
+              <label>当前状态<input name="status" /></label>
+            </div>
+            <label>教育信息<textarea name="education"></textarea></label>
+            <label>工作经历摘要<textarea name="work_experience"></textarea></label>
+
+            <div class="action-row">
+              <button type="submit">保存档案</button>
+              <button type="button" data-action="push">推送飞书</button>
+              <button type="button" data-action="schedule-first">安排初面</button>
+              <button type="button" data-action="offer">发 Offer</button>
+              <button type="button" data-action="background">背调通过</button>
+              <button class="danger-btn" type="button" data-action="delete">删除候选人</button>
+            </div>
+          </form>
+
+          <div class="split">
+            <form id="feedbackForm" class="feedback-box">
+              <h3>面试反馈</h3>
+              <label>阶段
+                <select name="stage">
+                  <option>初面</option>
+                  <option>二面</option>
+                </select>
+              </label>
+              <label>面试官<input name="interviewer_id" value="HR-101" /></label>
+              <div class="score-grid">
+                <label>沟通<input name="communication_score" type="number" value="8" min="0" max="10" /></label>
+                <label>专业<input name="professional_score" type="number" value="8" min="0" max="10" /></label>
+              </div>
+              <label>结果
+                <select name="result">
+                  <option>通过</option>
+                  <option>待复试</option>
+                  <option>建议录用</option>
+                  <option>淘汰</option>
+                </select>
+              </label>
+              <label>评语<textarea name="comments">表现良好，建议推进。</textarea></label>
+              <button type="submit">提交反馈</button>
+            </form>
+
+            <section class="timeline-box">
+              <h3>操作时间线</h3>
+              <div id="logs" class="timeline"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="candidateModal" class="modal" hidden>
+      <form id="quickCreateForm" class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h2>新增候选人</h2>
+            <p>适合没有后端服务时直接运营存档</p>
+          </div>
+          <button id="closeModalBtn" class="icon-btn" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="form-grid">
+          <label>姓名<input name="name" required /></label>
+          <label>电话<input name="phone" /></label>
+          <label>邮箱<input name="email" /></label>
+          <label>应聘职位<input name="target_position" /></label>
+          <label>最高学历<input name="highest_degree" /></label>
+          <label>工作年限<input name="work_years" type="number" step="0.5" value="0" /></label>
+        </div>
+        <label>工作经历摘要<textarea name="work_experience"></textarea></label>
+        <button type="submit">创建并存档</button>
+      </form>
+    </div>
+
+    <div id="parseModal" class="modal" hidden>
+      <form id="parseTextForm" class="modal-card wide-modal">
+        <div class="modal-head">
+          <div>
+            <h2>粘贴简历文本抓取</h2>
+            <p>不依赖插件，适合 PDF/Word 本地解析失败时使用</p>
+          </div>
+          <button id="closeParseModalBtn" class="icon-btn" type="button" aria-label="关闭">×</button>
+        </div>
+        <label>简历全文
+          <textarea id="resumeTextInput" class="large-textarea" placeholder="从 Boss 直聘简历、PDF 或 Word 中复制文本并粘贴到这里"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button type="submit">抓取并填入档案</button>
+          <button id="createFromTextBtn" class="secondary-btn" type="button">抓取并新建候选人</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
